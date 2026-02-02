@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechGear Support Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            width: 100%;
+            height: 90vh;
+        }
+
+        /* Left Side - Chat */
+        .chat-section {
+            background: white;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid #5568d3;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 3px;
+        }
+
+        .message.bot .message-content {
+            background: #e9ecef;
+            color: #333;
+            border-bottom-left-radius: 3px;
+        }
+
+        .message.loading .message-content {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .chat-input-section {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            gap: 10px;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        #messageInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #sendBtn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #sendBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #sendBtn:active {
+            transform: translateY(0);
+        }
+
+        #sendBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Right Side - Agent Info */
+        .agent-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .agent-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .agent-card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .agent-status {
+            display: grid;
+            gap: 10px;
+        }
+
+        .agent-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-left: 4px solid #dee2e6;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        .agent-item.active {
+            background: #e7f3ff;
+            border-left-color: #667eea;
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .agent-item.triggered {
+            background: #d1e7dd;
+            border-left-color: #28a745;
+        }
+
+        .agent-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .agent-desc {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .query-info {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .query-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .query-content {
+            font-size: 14px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .classification-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        /* Scrollbar styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #5568d3;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+                height: auto;
+                min-height: 100vh;
+            }
+
+            .chat-section {
+                height: 60vh;
+            }
+
+            .agent-section {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                gap: 15px;
+                padding: 10px;
+            }
+
+            .message-content {
+                max-width: 95%;
+            }
+
+            .agent-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: #e9ecef;
+            border-radius: 12px;
+            width: fit-content;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: typing 1.4s infinite;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.5;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Chat Section -->
+        <div class="chat-section">
+            <div class="chat-header">
+                <h1>🤖 TechGear Support</h1>
+                <p>Powered by RAG & LLM Intelligence</p>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot">
+                    <div class="message-content">
+                        👋 Hello! I'm TechGear support assistant. How can I help you today?
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input-section">
+                <input
+                    type="text"
+                    id="messageInput"
+                    placeholder="Ask about products, pricing, warranty, returns..."
+                    onkeypress="if(event.key==='Enter') sendMessage()"
+                />
+                <button id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+
+        <!-- Agent Status Section -->
+        <div class="agent-section">
+            <!-- Current Query Info -->
+            <div class="agent-card">
+                <h2>📊 Current Query</h2>
+                <div class="query-info">
+                    <div class="query-label">Query Type Classification:</div>
+                    <div id="classificationBadge" class="classification-badge">Waiting...</div>
+                </div>
+                <div class="query-info">
+                    <div class="query-label">Your Query:</div>
+                    <div class="query-content" id="currentQuery">-</div>
+                </div>
+            </div>
+
+            <!-- Agent Status -->
+            <div class="agent-card">
+                <h2>🎯 Agent Pipeline</h2>
+                <div class="agent-status">
+                    <div class="agent-item" id="agent-classifier">
+                        <div class="agent-name">1️⃣ Classifier Agent</div>
+                        <div class="agent-desc">Analyzes query type (greeting, product, help, etc.)</div>
+                    </div>
+                    <div class="agent-item" id="agent-greeting">
+                        <div class="agent-name">2️⃣ Greeting Agent</div>
+                        <div class="agent-desc">Handles greetings and friendly conversations</div>
+                    </div>
+                    <div class="agent-item" id="agent-rag">
+                        <div class="agent-name">3️⃣ RAG Responder</div>
+                        <div class="agent-desc">Retrieves products & info from knowledge base</div>
+                    </div>
+                    <div class="agent-item" id="agent-help">
+                        <div class="agent-name">4️⃣ Help Agent</div>
+                        <div class="agent-desc">Provides guidance on using the chatbot</div>
+                    </div>
+                    <div class="agent-item" id="agent-escalation">
+                        <div class="agent-name">5️⃣ Escalation Agent</div>
+                        <div class="agent-desc">Handles unknown or complex queries</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="agent-card">
+                <h2>📈 Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="msgCount">0</div>
+                        <div class="stat-label">Messages</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="agentCount">0</div>
+                        <div class="stat-label">Agents Used</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let messageCount = 0;
+        const usedAgents = new Set();
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // Add user message to chat
+            addMessage(message, 'user');
+            input.value = '';
+            document.getElementById('sendBtn').disabled = true;
+
+            // Show loading indicator
+            const loadingId = addMessage('', 'bot loading');
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: message })
+                });
+
+                const data = await response.json();
+
+                // Remove loading indicator
+                const loadingElement = document.getElementById(loadingId);
+                if (loadingElement) {
+                    loadingElement.remove();
+                }
+
+                // Add bot response
+                addMessage(data.response, 'bot');
+
+                // Update agent visualization
+                updateAgentStatus(data.classification, data.agent_triggered, message);
+
+                // Update stats
+                messageCount++;
+                document.getElementById('msgCount').textContent = messageCount;
+
+                if (data.agent_triggered) {
+                    usedAgents.add(data.agent_triggered);
+                    document.getElementById('agentCount').textContent = usedAgents.size;
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage('❌ Error: Could not reach the server. Please try again.', 'bot');
+            } finally {
+                document.getElementById('sendBtn').disabled = false;
+                document.getElementById('messageInput').focus();
+            }
+        }
+
+        function addMessage(text, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            const messageId = 'msg-' + Date.now();
+            messageDiv.id = messageId;
+            messageDiv.className = 'message ' + sender;
+
+            if (sender === 'bot loading') {
+                messageDiv.innerHTML = `
+                    <div class="typing-indicator">
+                        <div class="dot"></div>
+                        <div class="dot"></div>
+                        <div class="dot"></div>
+                    </div>
+                `;
+            } else {
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = text;
+                messageDiv.appendChild(contentDiv);
+            }
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            return messageId;
+        }
+
+        function updateAgentStatus(classification, agent, query) {
+            // Update query display
+            document.getElementById('currentQuery').textContent = query;
+
+            // Update classification badge
+            const badge = document.getElementById('classificationBadge');
+            const badgeText = classification ? classification.toUpperCase() : 'UNKNOWN';
+            const badgeEmoji = getEmojiForType(classification);
+            badge.textContent = `${badgeEmoji} ${badgeText}`;
+
+            // Reset all agents
+            document.querySelectorAll('.agent-item').forEach(item => {
+                item.classList.remove('active', 'triggered');
+            });
+
+            // Highlight triggered agent
+            if (agent) {
+                const agentId = `agent-${agent.toLowerCase()}`;
+                const agentElement = document.getElementById(agentId);
+                if (agentElement) {
+                    agentElement.classList.add('triggered');
+                    agentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
+        function getEmojiForType(type) {
+            const emojiMap = {
+                'greeting': '👋',
+                'farewell': '👋',
+                'help': '❓',
+                'product': '📦',
+                'returns': '🔄',
+                'unknown': '❓'
+            };
+            return emojiMap[type?.toLowerCase()] || '🤖';
+        }
+
+        // Focus input on load
+        window.addEventListener('load', () => {
+            document.getElementById('messageInput').focus();
+        });
+    </script>
+</body>
+</html>
